@@ -1,7 +1,51 @@
 plugins {
     id 'scala'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 scala {
     scalaVersion=libs.versions.scala
 }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mixin {
+        useLegacyMixinAp = false
+    }
+}
+
+def processResource(String filePattern, Map<String, ?> replacements) {
+    processResources {
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+
+        inputs.properties(replacements)
+
+        filesMatching(filePattern) {
+            expand(inputs.properties) {
+                escapeBackslash = true
+            }
+        }
+    }
+}
+
+def getGradlePropertiesProviders(Iterable<String> keys) {
+    return keys.collectEntries {
+        [it, providers.gradleProperty(it)]
+    }
+}
+
+processResource('fabric.mod.json',
+        getGradlePropertiesProviders([
+                'mod_id',
+                'mod_name',
+                'mod_version',
+                'minecraft_version',
+        ])
+)
